@@ -14,6 +14,8 @@ const {
   updateProfilePicture,
   updateProfilePictureWithUserId,
   changePassword,
+  changePasswordWithId,
+  updateUserStatus,
   deleteAccount,
   forgotPassword,
   resetPassword,
@@ -27,8 +29,10 @@ router.post("/admin-login", loginAdminUser);
 router.post("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+router.post("/check-user-password", changePasswordWithId);
+router.put("/update-user-status", updateUserStatus);
 router.post("/check-email", checkEmailExists);
-router.get("/get-all-users", getAllUsers);
+router.post("/get-all-users", getAllUsers);
 router.put("/update-profile-picture-userid", uploadImage.single('profile_pic') , updateProfilePictureWithUserId);
 router.use(jwtController.protect);  
 router.get("/get-profile", getMyProfile);

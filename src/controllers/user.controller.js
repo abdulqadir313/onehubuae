@@ -529,11 +529,6 @@ const getAllUsers = async (req, res) => {
     const pageNumber = Math.max(parseInt(page) || 1, 1);
     const pageLimit = Math.min(Math.max(parseInt(limit) || 12, 1), 100);
     const offset = (pageNumber - 1) * pageLimit;
-
-    /* =========================
-       USER FILTERS
-    ========================== */
-
     const where = {};
 
     // User Type Filter
@@ -554,12 +549,6 @@ const getAllUsers = async (req, res) => {
         { phone: { [Op.like]: `%${keyword.trim()}%` } },
       ];
     }
-    
-
-    /* =========================
-       SORTING
-    ========================== */
-
     const allowedSortFields = [
       "id",
       "name",
@@ -574,11 +563,7 @@ const getAllUsers = async (req, res) => {
 
     const sortDirection =
       sort_order.toUpperCase() === "ASC" ? "ASC" : "DESC";
-
-    /* =========================
-       MAIN QUERY
-    ========================== */
-
+    
     const { count, rows } = await UserModel.findAndCountAll({
       where,
       attributes: {
@@ -1027,6 +1012,81 @@ const resetPassword = async (req, res) => {
   }
 };
 
+const changePasswordWithId = async (req, res) => {
+  try {
+    const { id, password } = req.body;
+
+    if (!id || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "User ID and password are required",
+      });
+    }
+
+    const user = await UserModel.findByPk(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    user.password = hashedPassword;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+const updateUserStatus = async (req, res) => {
+  try {
+    const { id , is_active } = req.body;
+
+    if (!id || !is_active) {
+      return res.status(400).json({
+        success: false,
+        message: "User ID and valid is_active status are required",
+      });
+    }
+
+    const user = await UserModel.findByPk(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    user.is_active = is_active;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `User status successfully`,
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
   return {
     registerUser,
     loginUser,
@@ -1036,10 +1096,12 @@ const resetPassword = async (req, res) => {
     updateMyProfile,
     updateProfilePicture,
     changePassword,
+    changePasswordWithId,
     deleteAccount,
     forgotPassword,
     resetPassword,
     checkEmailExists,
+    updateUserStatus,
     getAllUsers,
     updateProfilePictureWithUserId,
   };
