@@ -655,6 +655,44 @@ const getAllUsers = async (req, res) => {
     }
   };
 
+  const updateUserProfile = async (req, res) => {
+    try {
+      const userId = req.body.id;
+      const { name, phone, country, city, nationality, bio, user_type_id, status_id } = req.body;
+
+      const user = await UserModel.findByPk(userId);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found.",
+        });
+      }
+
+      const updates = {};
+      if (name != null) updates.name = name;
+      if (phone != null) updates.phone = phone;
+      if (country != null) updates.country = country;
+      if (city != null) updates.city = city;
+      if (bio != null) updates.bio = bio;
+      if (nationality != null) updates.nationality = nationality;
+      if (user_type_id != null) updates.user_type_id = user_type_id;
+      if (status_id != null) updates.status_id = status_id;
+      
+      await user.update(updates);
+      const { password: _, ...userData } = user.toJSON();
+      return res.status(200).json({
+        success: true,
+        message: "Profile updated.",
+        data: userData,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  };
+
   /**
    * @description Update profile picture (deletes old image from Cloudinary if present)
    * @param req
@@ -1137,6 +1175,7 @@ const getUserTypes = async (req, res) => {
     logoutUser,
     getMyProfile,
     updateMyProfile,
+    updateUserProfile,
     updateProfilePicture,
     changePassword,
     changePasswordWithId,
