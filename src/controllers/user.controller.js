@@ -1053,7 +1053,7 @@ const changePasswordWithId = async (req, res) => {
 
 const updateUserStatus = async (req, res) => {
   try {
-    const { id , is_active } = req.body;
+    const { id , is_active, status_id } = req.body;
 
     if (!id || !is_active) {
       return res.status(400).json({
@@ -1072,11 +1072,54 @@ const updateUserStatus = async (req, res) => {
     }
 
     user.is_active = is_active;
+    user.status_id = status_id;
     await user.save();
 
     return res.status(200).json({
       success: true,
       message: `User status successfully`,
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+const getUserStatus = async (req, res) => {
+  try {
+    const statuses = await UserStatusModel.findAll({
+      attributes: ["id", "status_name", "description"],
+      order: [["id", "ASC"]],
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "User statuses fetched successfully",
+      data: statuses,
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+const getUserTypes = async (req, res) => {
+  try {
+    const types = await UserTypeModel.findAll({
+      attributes: ["id", "name", "type_name"],
+      order: [["id", "ASC"]],
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "User types fetched successfully",
+      data: types,
     });
 
   } catch (error) {
@@ -1103,6 +1146,8 @@ const updateUserStatus = async (req, res) => {
     checkEmailExists,
     updateUserStatus,
     getAllUsers,
+    getUserStatus,
+    getUserTypes,
     updateProfilePictureWithUserId,
   };
 };

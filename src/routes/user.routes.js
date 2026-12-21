@@ -21,6 +21,8 @@ const {
   resetPassword,
   checkEmailExists,
   getAllUsers,
+  getUserStatus,
+  getUserTypes,
 } = UserController();
 
 router.post("/register", registerUser);
@@ -33,6 +35,8 @@ router.post("/check-user-password", changePasswordWithId);
 router.put("/update-user-status", updateUserStatus);
 router.post("/check-email", checkEmailExists);
 router.post("/get-all-users", getAllUsers);
+router.get("/get-user-status", getUserStatus);
+router.get("/get-user-types", getUserTypes);
 router.put("/update-profile-picture-userid", uploadImage.single('profile_pic') , updateProfilePictureWithUserId);
 router.use(jwtController.protect);  
 router.get("/get-profile", getMyProfile);

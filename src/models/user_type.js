@@ -14,6 +14,10 @@ const UserTypeModel = database.define(
       type: DataTypes.STRING(50),
       allowNull: false,
     },
+    name: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+    },
   },
   {
     tableName: TABLE_NAME_USER_TYPES,
