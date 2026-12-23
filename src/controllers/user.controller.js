@@ -8,6 +8,8 @@ const {
   InfluencerProfileModel,
   UserTypeModel,
   UserStatusModel,
+  ServicesModel,
+  BrandServicesModel,
 } = require("../models");
 const database = require("../config/db");
 const { createToken } = require("../config/jwtVerify");
@@ -52,6 +54,7 @@ const UserController = () => {
         promotional_updates_consent,
         primary_platform_id,
         accepts_barter,
+        service_ids,
       } = req.body;
 
       if (!name || !email || !password || !user_type_id) {
@@ -113,16 +116,30 @@ const UserController = () => {
         );
 
         if (user_type_id === 2) {
-          await BrandProfileModel.create(
-            {
-              user_id: user.id,
-              company_name: company_name || null,
-              industry: industry || null,
-              website: website || null,
-            },
-            { transaction: t }
-          );
-        } else {
+            await BrandProfileModel.create(
+              {
+                user_id: user.id,
+                company_name: company_name || null,
+                industry: industry || null,
+                website: website || null,
+              },
+              { transaction: t }
+            );
+
+            if (Array.isArray(service_ids) && service_ids.length > 0) {
+              const servicesData = service_ids.map((id) => ({
+                user_id: user.id,
+                service_id: id,
+              }));
+//console.log(servicesData);
+              const result = await BrandServicesModel.bulkCreate(
+                servicesData,
+                { transaction: t }
+              );
+              console.log("Services inserted:", result.length);
+            }
+            
+          } else {
           await InfluencerProfileModel.create(
             {
               user_id: user.id,

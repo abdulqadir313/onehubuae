@@ -13,6 +13,7 @@ const notificationRoutes = require("../routes/notification.routes");
 const planRoutes = require("../routes/plan.routes");
 const platformRoutes = require("../routes/platform.routes");
 const instagramRoutes = require("../routes/instagram.routes");
+const serviceRoutes = require("../routes/service.routes");
 
 
 exports.set_routes = (app) => {
@@ -25,6 +26,7 @@ exports.set_routes = (app) => {
   app.use("/api/wishlists", wishlistRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/plans", planRoutes);
-   app.use("/api/platform", platformRoutes);
-   app.use("/api/instagram", instagramRoutes);
+  app.use("/api/platform", platformRoutes);
+  app.use("/api/instagram", instagramRoutes);
+  app.use("/api/services", serviceRoutes);
 };

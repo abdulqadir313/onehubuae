@@ -31,6 +31,8 @@ const tableNames = {
   TABLE_NAME_INFLUENCER_AUDIENCE_LOCATIONS: "influencer_audience_locations",
   TABLE_NAME_INFLUENCER_GALLERY: "influencer_gallery",
   TABLE_NAME_INFLUENCER_MEDIA_KIT: "influencer_media_kit",
+  TABLE_NAME_SERVICES: "services",
+  TABLE_NAME_BRAND_SERVICES: "brand_services",
 };
 
 module.exports = tableNames;

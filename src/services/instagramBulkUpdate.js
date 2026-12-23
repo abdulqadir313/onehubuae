@@ -48,6 +48,9 @@ const updateAllInstagramAccounts = async () => {
         // Fetch all Instagram accounts
         const accounts = await SocialAccountModel.findAll({
             where: {
+                id: {
+                    [Op.between]: [2927, 2975]
+                },
                 platform_id: 1,
                 profile_url: {
                     [Op.ne]: null
