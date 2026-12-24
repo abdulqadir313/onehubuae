@@ -1,4 +1,4 @@
-const { CampaignModel, CampaignStatusModel, UserModel, CampaignCategoryModel, CategoriesModel, CampaignProposalModel, CampaignInfluencersModel, ProposalStatusModel } = require("../models");
+const { CampaignModel, CampaignStatusModel, UserModel, CampaignCategoryModel, CategoriesModel, CampaignProposalModel, CampaignInfluencersModel, ProposalStatusModel, CampaignPlatformsModel, PlatformModel } = require("../models");
 const database = require("../config/db");
 const sendEmail = require("../utils/sendEmail");
 const CampaignController = () => {
@@ -29,6 +29,7 @@ const CampaignController = () => {
       number_of_influencers,
       status_id,
       category_ids,
+      platform_ids,
     } = req.body;
     if (!title || !description || !status_id) {
       return res.status(400).json({
@@ -47,6 +48,7 @@ const CampaignController = () => {
       number_of_influencers,
       status_id,
     });
+    //console.log(campaign);
     if (category_ids && category_ids.length > 0) {
       const categoryData = category_ids.map((catId) => ({
         campaign_id: campaign.id,
@@ -57,6 +59,19 @@ const CampaignController = () => {
     const categories = await CategoriesModel.findAll({
       where: {
         id: category_ids,
+      },
+      attributes: ["id", "name"],
+    });
+    if (platform_ids && platform_ids.length > 0) {
+      const platformData = platform_ids.map((pId) => ({
+        campaign_id: campaign.id,
+        platform_id: pId,
+      }));
+      await CampaignPlatformsModel.bulkCreate(platformData);
+    }
+    const platforms = await PlatformModel.findAll({
+      where: {
+        id: platform_ids,
       },
       attributes: ["id", "name"],
     });
@@ -78,9 +93,14 @@ const CampaignController = () => {
       data: {
         ...campaignJson,
         categories: categories,
+        platforms: platforms,
       },
     });
   } catch (error) {
+    console.log("Campaign Registration Error:", error);
+  console.log("Error Name:", error.name);
+  console.log("Error Message:", error.message);
+  console.log("Validation Errors:", error.errors);
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -218,6 +238,7 @@ const editCampaign = async (req, res) => {
       end_date,
       status_id,
       category_ids,
+      platform_ids,
     } = req.body;
     const campaign = await CampaignModel.findByPk(id);
     if (!campaign) {
@@ -255,6 +276,27 @@ const editCampaign = async (req, res) => {
       where: { id: category_ids || [] },
       attributes: ["id", "name"],
     });
+
+    if (platform_ids) {
+      // delete old
+      await CampaignPlatformsModel.destroy({
+        where: { campaign_id: id },
+      });
+
+      // insert new
+      if (platform_ids.length > 0) {
+        const platformData = platform_ids.map((pId) => ({
+          campaign_id: id,
+          platform_id: pId,
+        }));
+
+        await CampaignPlatformsModel.bulkCreate(platformData);
+      }
+    }
+     const platforms = await PlatformModel.findAll({
+      where: { id: platform_ids || [] },
+      attributes: ["id", "name"],
+    });
     const updatedCampaign = await CampaignModel.findByPk(id, {
       include: [
         {
@@ -269,6 +311,7 @@ const editCampaign = async (req, res) => {
     delete data.campaign_status;
     delete data.status_id;
     delete data.category_id;
+    delete data.platform_id;
 
     return res.status(200).json({
       success: true,
@@ -277,6 +320,7 @@ const editCampaign = async (req, res) => {
         ...data,
         status,
         categories,
+        platforms,
       },
     });
 

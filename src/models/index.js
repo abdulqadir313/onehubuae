@@ -34,6 +34,7 @@ const InfluencerGalleryModel = require("./influencer_gallery");
 const InfluencerMediaKitModel = require("./influencer_media_kit");
 const ServicesModel = require("./services");
 const BrandServicesModel = require("./brand_service");
+const CampaignPlatformsModel = require("./campaign_platforms");
 
 // User module
 UserModel.belongsTo(UserTypeModel, { foreignKey: "user_type_id" });
@@ -194,4 +195,5 @@ module.exports = {
   InfluencerMediaKitModel,
   ServicesModel,
   BrandServicesModel,
+  CampaignPlatformsModel,
 };
