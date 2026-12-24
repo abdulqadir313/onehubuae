@@ -75,7 +75,8 @@ UserModel.hasMany(InfluencerAudienceAgeModel, { foreignKey: "influencer_id" });
 UserModel.hasMany(InfluencerAudienceLocationsModel, { foreignKey: "influencer_id" });
 UserModel.hasMany(InfluencerGalleryModel, { foreignKey: "influencer_id" });
 UserModel.hasMany(InfluencerMediaKitModel, { foreignKey: "influencer_id" });
-
+UserModel.hasMany(BrandServicesModel, {foreignKey: "user_id", as: "brand_services",});
+BrandServicesModel.belongsTo(ServicesModel, {foreignKey: "service_id", as: "service",});
 
 UserModel.belongsToMany(CategoriesModel, {
   through: InfluencerCategoryModel,
