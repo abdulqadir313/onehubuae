@@ -108,19 +108,13 @@ CampaignModel.belongsTo(CampaignStatusModel, { foreignKey: "status_id" });
 UserModel.hasMany(CampaignModel, { foreignKey: "brand_id" });
 CampaignModel.hasMany(CampaignCategoryModel, {foreignKey: "campaign_id",as: "campaign_categories", });
 CampaignCategoryModel.belongsTo(CategoriesModel, {foreignKey: "category_id",as: "category", });
-CampaignProposalModel.hasMany(CampaignInfluencersModel, {
-  foreignKey: "proposal_id",
-  as: "campaign_influencers"
-});
-
-CampaignInfluencersModel.belongsTo(CampaignProposalModel, {
-  foreignKey: "proposal_id"
-});
-
-CampaignInfluencersModel.belongsTo(UserModel, {
-   foreignKey: "influencer_id",
-   as: "influencer"
-});
+CampaignProposalModel.hasMany(CampaignInfluencersModel, {foreignKey: "proposal_id", as: "campaign_influencers" });
+CampaignInfluencersModel.belongsTo(CampaignProposalModel, {foreignKey: "proposal_id" });
+CampaignInfluencersModel.belongsTo(UserModel, { foreignKey: "influencer_id", as: "influencer" });
+CampaignModel.hasMany(CampaignPlatformsModel, {foreignKey: "campaign_id", as: "campaign_platforms",});
+CampaignPlatformsModel.belongsTo(CampaignModel, { foreignKey: "campaign_id", as: "campaign",});
+CampaignPlatformsModel.belongsTo(PlatformModel, { foreignKey: "platform_id", as: "platform",});
+PlatformModel.hasMany(CampaignPlatformsModel, { foreignKey: "platform_id", as: "campaign_platforms", });
 // Proposal module
 ProposalStatusModel.hasMany(CampaignProposalModel, { foreignKey: "status_id" });
 CampaignProposalModel.belongsTo(CampaignModel, { foreignKey: "campaign_id" });

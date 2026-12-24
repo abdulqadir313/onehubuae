@@ -133,6 +133,18 @@ const CampaignController = () => {
             },
           ],
         },
+        {
+          model: CampaignPlatformsModel,
+          as: "campaign_platforms",
+          attributes: ["platform_id"],
+          include: [
+            {
+              model: PlatformModel,
+              as: "platform",
+              attributes: ["id", "name"],
+            },
+          ],
+        },
       ],
       order: [["createdAt", "DESC"]],
     });
@@ -144,14 +156,22 @@ const CampaignController = () => {
           id: item.category?.id,
           name: item.category?.name,
         })) || [];
+      const platforms =
+        data.campaign_platforms?.map((item) => ({
+          id: item.platform?.id,
+          name: item.platform?.name,
+        })) || [];
       delete data.campaign_status;
       delete data.campaign_categories;
+      delete data.campaign_platforms;
       delete data.status_id;
       delete data.category_id;
+      delete data.platform_id;
       return {
         ...data,
         status,
         categories,
+        platforms,
       };
     });
     return res.status(200).json({
