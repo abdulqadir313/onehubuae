@@ -1,5 +1,6 @@
-const { CampaignModel, CampaignStatusModel, UserModel, CampaignCategoryModel, CategoriesModel, CampaignProposalModel, CampaignInfluencersModel, ProposalStatusModel, CampaignPlatformsModel, PlatformModel } = require("../models");
+const { CampaignModel, CampaignStatusModel, UserModel, UserTypeModel, UserStatusModel, BrandProfileModel, BrandServicesModel, ServicesModel, CampaignCategoryModel, CategoriesModel, CampaignProposalModel, CampaignInfluencersModel, ProposalStatusModel, CampaignPlatformsModel, PlatformModel } = require("../models");
 const database = require("../config/db");
+const { Op } = require("sequelize");
 const sendEmail = require("../utils/sendEmail");
 const CampaignController = () => {
   /**
@@ -186,6 +187,249 @@ const CampaignController = () => {
     });
   }
 };
+
+const getCampaignsByFilters = async (req, res) => {
+  try {
+    const input = req.body || {};
+    let category_ids = input.category_ids ?? req.query?.category_ids ?? [];
+    let brand_id = input.brand_id ?? req.query?.brand_id ?? null;
+    if (typeof category_ids === "string") {
+      category_ids = category_ids.trim()
+        ? category_ids.split(",")
+        : [];
+    }
+    if (!Array.isArray(category_ids)) {
+      return res.status(400).json({
+        success: false,
+        message: "Category IDs must be an array.",
+      });
+    }
+    category_ids = category_ids.map(Number);
+    if (
+      category_ids.some(
+        (id) => !Number.isInteger(id) || id <= 0
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid category IDs.",
+      });
+    }
+    // Remove duplicate category IDs
+    category_ids = [...new Set(category_ids)];
+    if (
+      brand_id === "" ||
+      (typeof brand_id === "string" && brand_id.trim() === "") ||
+      brand_id === null ||
+      brand_id === undefined
+    ) {
+      brand_id = null;
+    } else {
+      brand_id = Number(brand_id);
+
+      if (!Number.isInteger(brand_id) || brand_id <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid brand ID.",
+        });
+      }
+    }
+    const campaignWhere = {};
+
+    // Filter by brand only when brand_id is provided
+    if (brand_id !== null) {
+      campaignWhere.brand_id = brand_id;
+    }
+
+    // Filter by categories only when category_ids is not empty
+    if (category_ids.length > 0) {
+      const matchingCampaigns =
+        await CampaignCategoryModel.findAll({
+          where: {
+            category_id: {
+              [Op.in]: category_ids,
+            },
+          },
+          attributes: ["campaign_id"],
+          raw: true,
+        });
+
+      const campaignIds = [
+        ...new Set(
+          matchingCampaigns.map((item) => item.campaign_id)
+        ),
+      ];
+
+      if (campaignIds.length === 0) {
+        return res.status(200).json({
+          success: true,
+          message: "No campaigns found.",
+          total: 0,
+          data: [],
+        });
+      }
+
+      campaignWhere.id = {
+        [Op.in]: campaignIds,
+      };
+    }
+
+    const campaigns = await CampaignModel.findAll({
+      where: campaignWhere,
+
+      include: [
+        // Campaign Status
+        {
+          model: CampaignStatusModel,
+          as: "campaign_status",
+          attributes: ["status_name"],
+          required: false,
+        },
+
+        // Brand Details
+        {
+          model: UserModel,
+          as: "user",
+          attributes: {
+            exclude: ["password"],
+          },
+          required: false,
+
+          include: [
+            {
+              model: UserTypeModel,
+              attributes: ["id", "type_name"],
+              required: false,
+            },
+            {
+              model: UserStatusModel,
+              attributes: ["id", "status_name"],
+              required: false,
+            },
+            {
+              model: BrandProfileModel,
+              required: false,
+            },
+            {
+              model: BrandServicesModel,
+              as: "brand_services",
+              required: false,
+              include: [
+                {
+                  model: ServicesModel,
+                  as: "service",
+                  attributes: ["id", "name"],
+                  required: false,
+                },
+              ],
+            },
+          ],
+        },
+
+        // Campaign Categories
+        {
+          model: CampaignCategoryModel,
+          as: "campaign_categories",
+          attributes: ["category_id"],
+          required: false,
+          include: [
+            {
+              model: CategoriesModel,
+              as: "category",
+              attributes: ["id", "name"],
+              required: false,
+            },
+          ],
+        },
+
+        // Campaign Platforms
+        {
+          model: CampaignPlatformsModel,
+          as: "campaign_platforms",
+          attributes: ["platform_id"],
+          required: false,
+          include: [
+            {
+              model: PlatformModel,
+              as: "platform",
+              attributes: ["id", "name"],
+              required: false,
+            },
+          ],
+        },
+      ],
+
+      order: [["createdAt", "DESC"]],
+    });
+
+    const formattedData = campaigns.map((campaign) => {
+      const data = campaign.toJSON();
+
+      // Campaign Status
+      const status =
+        data.campaign_status?.status_name || null;
+
+      // Brand Details
+      const brand = data.user || null;
+
+      if (brand) {
+        brand.brand_services = (brand.brand_services || [])
+          .map((item) => item.service)
+          .filter(Boolean);
+      }
+
+      // Campaign Categories
+      const categories =
+        data.campaign_categories?.map((item) => ({
+          id: item.category?.id || item.category_id,
+          name: item.category?.name || null,
+        })) || [];
+
+      // Campaign Platforms
+      const platforms =
+        data.campaign_platforms?.map((item) => ({
+          id: item.platform?.id || item.platform_id,
+          name: item.platform?.name || null,
+        })) || [];
+
+      // Remove original association fields
+      delete data.user;
+      delete data.campaign_status;
+      delete data.campaign_categories;
+      delete data.campaign_platforms;
+
+      // Remove unnecessary foreign keys
+      delete data.status_id;
+      delete data.category_id;
+      delete data.platform_id;
+
+      return {
+        ...data,
+        brand,
+        status,
+        categories,
+        platforms,
+      };
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Campaigns fetched successfully.",
+      total: formattedData.length,
+      data: formattedData,
+    });
+
+  } catch (error) {
+    console.error("getCampaignsByFliters Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+
 
   const getCampaignDetails = async (req, res) => {
   try {
@@ -704,7 +948,7 @@ Regards,<br>
 };
 
   return {
-    getCampaigns,registerCampaign, getCampaignDetails, editCampaign, deleteCampaign, saveCampaignPorposal
+    getCampaigns,registerCampaign, getCampaignDetails, editCampaign, deleteCampaign, saveCampaignPorposal, getCampaignsByFilters,
   };
 };
 
