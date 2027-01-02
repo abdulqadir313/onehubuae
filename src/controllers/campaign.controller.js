@@ -109,6 +109,106 @@ const CampaignController = () => {
   }
 };
 
+
+const registerCampaignWithAdmin = async (req, res) => {
+  try {
+    const userId = req.body.id;
+    const user = await UserModel.findByPk(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+    const {
+      title,
+      description,
+      budget_min,
+      budget_max,
+      start_date,
+      end_date,
+      number_of_influencers,
+      status_id,
+      category_ids,
+      platform_ids,
+    } = req.body;
+    if (!title || !description || !status_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Title, description are required.",
+      });
+    }
+    const campaign = await CampaignModel.create({
+      brand_id: userId,
+      title,
+      description,
+      budget_min: budget_min || null,
+      budget_max: budget_max || null,
+      start_date,
+      end_date,
+      number_of_influencers,
+      status_id,
+    });
+    //console.log(campaign);
+    if (category_ids && category_ids.length > 0) {
+      const categoryData = category_ids.map((catId) => ({
+        campaign_id: campaign.id,
+        category_id: catId,
+      }));
+      await CampaignCategoryModel.bulkCreate(categoryData);
+    }
+    const categories = await CategoriesModel.findAll({
+      where: {
+        id: category_ids,
+      },
+      attributes: ["id", "name"],
+    });
+    if (platform_ids && platform_ids.length > 0) {
+      const platformData = platform_ids.map((pId) => ({
+        campaign_id: campaign.id,
+        platform_id: pId,
+      }));
+      await CampaignPlatformsModel.bulkCreate(platformData);
+    }
+    const platforms = await PlatformModel.findAll({
+      where: {
+        id: platform_ids,
+      },
+      attributes: ["id", "name"],
+    });
+    const campaignWithStatus = await CampaignModel.findByPk(campaign.id, {
+      include: [
+        {
+          model: CampaignStatusModel,
+          attributes: ["id", "status_name"],
+        },
+      ],
+    });
+    const campaignJson = campaignWithStatus.toJSON();
+    const status = campaignJson.campaign_status?.status_name || null;
+    delete campaignJson.status_id;
+    delete campaignJson.category_id;
+    return res.status(201).json({
+      success: true,
+      message: "Compaign created successful.",
+      data: {
+        ...campaignJson,
+        categories: categories,
+        platforms: platforms,
+      },
+    });
+  } catch (error) {
+    console.log("Campaign Registration Error:", error);
+  console.log("Error Name:", error.name);
+  console.log("Error Message:", error.message);
+  console.log("Validation Errors:", error.errors);
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
  const getCampaigns = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -434,7 +534,7 @@ const getCampaignsByFilters = async (req, res) => {
   const getCampaignDetails = async (req, res) => {
   try {
     const { id } = req.body;
-    console.log(id);
+    //console.log(id);
     const campaign = await CampaignModel.findByPk(id, {
       include: [
         {
@@ -453,6 +553,21 @@ const getCampaignsByFilters = async (req, res) => {
             },
           ],
         },
+        // Campaign Platforms
+        {
+          model: CampaignPlatformsModel,
+          as: "campaign_platforms",
+          attributes: ["platform_id"],
+          required: false,
+          include: [
+            {
+              model: PlatformModel,
+              as: "platform",
+              attributes: ["id", "name"],
+              required: false,
+            },
+          ],
+        },
       ],
     });
     if (!campaign) {
@@ -468,17 +583,24 @@ const getCampaignsByFilters = async (req, res) => {
         id: item.category?.id,
         name: item.category?.name,
       })) || [];
+
+     const platforms =
+      data.campaign_platforms?.map((item) => ({
+        id: item.platform?.id || item.platform_id,
+        name: item.platform?.name || null,
+      })) || [];
     delete data.CampaignStatus;
     delete data.campaign_categories;
     delete data.status_id;
     delete data.category_id;
-
+    delete data.campaign_platforms;
     return res.status(200).json({
       success: true,
       data: {
         ...data,
         status,
         categories,
+        platforms,
       },
     });
 
@@ -948,7 +1070,7 @@ Regards,<br>
 };
 
   return {
-    getCampaigns,registerCampaign, getCampaignDetails, editCampaign, deleteCampaign, saveCampaignPorposal, getCampaignsByFilters,
+    getCampaigns,registerCampaign, registerCampaignWithAdmin, getCampaignDetails, editCampaign, deleteCampaign, saveCampaignPorposal, getCampaignsByFilters,
   };
 };
 
